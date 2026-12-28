@@ -1,0 +1,91 @@
+seed: 7
+experiment_name: biosnap_realprotein_real2d_real3d_edl
+checkpoint_path: outputs/checkpoints/biosnap_realprotein_real2d_real3d_edl.pt
+output_prediction_path: outputs/predictions/biosnap_realprotein_real2d_real3d_edl_valid_predictions.csv
+
+train_csv: data/processed/biosnap_train.csv
+valid_csv: data/processed/biosnap_valid.csv
+test_csv: data/processed/biosnap_test.csv
+
+max_train_samples: 1000000
+max_valid_samples: 1000000
+batch_size: 32
+epochs: 10
+max_steps: 200000
+
+protein_feature_path: data/features/protein/biosnap_protein_prottrans_pooled.pt
+drug2d_feature_path: data/features/drug/biosnap_drug_morgan2048.pt
+drug3d_feature_path: data/features/drug/biosnap_drug3d_evidti.pt
+allow_dummy_features: false
+allow_simple_drug_features: false
+allow_simple_drug3d_features: false
+
+use_causal_branch: true
+use_randomization: true
+use_cam: true
+use_backdoor: true
+
+module_switches:
+  backdoor: true
+  cam: true
+  causal_branch: true
+  target_randomization: true
+
+model:
+  protein_input_dim: 1024
+  protein_hidden_dim: 128
+  drug2d_input_dim: 2048
+  drug2d_hidden_dim: 128
+  drug3d_input_dim: 300
+  drug3d_hidden_dim: 128
+  fusion_hidden_dim: 256
+  evidential_hidden_dim: 128
+  num_classes: 2
+  dropout: 0.1
+
+randomization:
+  enabled: true
+  mode: delete
+  deletion_rate: 0.15
+  mutation_rate: 0.15
+  seed: 7
+
+debiasing:
+  enabled: true
+  use_cam: true
+  use_backdoor: true
+  confounder_dim: 1024
+  cam_hidden_dim: 128
+  cam_temperature: 1.0
+  cluster_centers_path: data/confounder/biosnap_prottrans/cluster_centers.pt
+  p_ci_path: data/confounder/biosnap_prottrans/p_ci.pt
+  num_fallback_confounders: 1
+
+confounder:
+  confounder_dim: 1024
+  cluster_centers_path: data/confounder/biosnap_prottrans/cluster_centers.pt
+  p_ci_path: data/confounder/biosnap_prottrans/p_ci.pt
+
+features:
+  protein_feature_path: data/features/protein/biosnap_protein_prottrans_pooled.pt
+  drug2d_feature_path: data/features/drug/biosnap_drug_morgan2048.pt
+  drug3d_feature_path: data/features/drug/biosnap_drug3d_evidti.pt
+  allow_simple_drug3d_features: false
+
+loss:
+  type: evidential
+  evidential_loss_type: digamma
+  raw_loss_weight: 1.0
+  causal_loss_weight: 1.0
+  kl_weight: 0.001
+  kl_annealing_epochs: 10
+  uncertainty_regularizer_weight: 0.0
+
+dummy_features:
+  protein_seq_len: 32
+  drug2d_seq_len: 24
+  drug3d_num_nodes: 16
+
+trainer:
+  learning_rate: 0.001
+  device: cuda

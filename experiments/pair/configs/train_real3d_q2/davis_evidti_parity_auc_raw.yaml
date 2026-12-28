@@ -1,0 +1,97 @@
+seed: 7
+model_type: evi_tapb_dti
+experiment_name: davis_evidti_parity_auc_raw
+checkpoint_path: outputs/checkpoints/davis_evidti_parity_auc_raw.pt
+output_prediction_path: outputs/predictions/davis_evidti_parity_auc_raw_valid_predictions.csv
+
+train_csv: data/processed/davis_train.csv
+valid_csv: data/processed/davis_valid.csv
+test_csv: data/processed/davis_test.csv
+label_column: label
+label_policy: pKd_from_Kd_nM_ge_6.0
+label_policy_note: performance-parity run; compare only against EviDTI results that use the same split and binary label definition
+
+max_train_samples: 1000000
+max_valid_samples: 1000000
+batch_size: 64
+epochs: 50
+max_steps: 200000
+
+protein_feature_path: data/features/protein/davis_protein_simple.pt
+drug2d_feature_path: data/features/drug/davis_drug_morgan2048.pt
+drug3d_feature_path: data/features/drug/davis_drug3d_evidti.pt
+allow_dummy_features: false
+allow_simple_drug_features: false
+allow_simple_drug3d_features: false
+strict_feature_coverage: true
+
+use_causal_branch: false
+use_randomization: false
+use_cam: false
+use_backdoor: false
+
+module_switches:
+  backdoor: false
+  cam: false
+  causal_branch: false
+  target_randomization: false
+
+model:
+  protein_input_dim: 1024
+  protein_hidden_dim: 128
+  drug2d_input_dim: 2048
+  drug2d_hidden_dim: 128
+  drug3d_input_dim: 300
+  drug3d_hidden_dim: 128
+  fusion_hidden_dim: 256
+  evidential_hidden_dim: 128
+  num_classes: 2
+  dropout: 0.1
+
+loss:
+  type: nll
+  raw_loss_weight: 1.0
+  causal_loss_weight: 0.0
+
+label_balancing:
+  enabled: true
+  method: inverse_label_frequency
+  normalize_mean: true
+  min_weight: 0.5
+  max_weight: 3.0
+
+auc_ranking:
+  enabled: true
+  branch: raw
+  loss_weight: 0.2
+  margin: 0.02
+  warmup_epochs: 1
+  ramp_epochs: 3
+  max_pairs: 8192
+
+performance_monitor:
+  enabled: true
+  metric: valid_raw_auroc_auprc_mean
+  mode: max
+  save_best: true
+
+leakage_guard:
+  train_only_prior_statistics: true
+  forbid_pair_overlap_across_splits: true
+  forbid_target_prior_as_model_input: true
+  feature_files_must_be_label_free: true
+
+prior_balancing:
+  enabled: false
+
+reweighting:
+  enabled: false
+
+dummy_features:
+  protein_seq_len: 32
+  drug2d_seq_len: 1
+  drug3d_num_nodes: 16
+
+trainer:
+  learning_rate: 0.001
+  device: cuda

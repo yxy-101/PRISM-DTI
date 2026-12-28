@@ -1,6 +1,6 @@
 # PRISM-DTI
 
-Source code for drug鈥搕arget interaction prediction and target-prior confidence analysis. This repository contains model/training/prediction code, fixed configurations and benchmark inputs. No trained model weights, prediction exports, experimental metrics, logs or historical result reports are included. Software license selection is deferred by the authors.
+Source code for drug–target interaction prediction and target-prior confidence analysis. This repository contains model/training/prediction code, fixed configurations and benchmark inputs. No trained model weights, prediction exports, experimental metrics, logs or historical result reports are included. Software license selection is deferred by the authors.
 
 ## Environment
 
@@ -45,7 +45,7 @@ python scripts/reproduce.py --dataset biosnap --mode ensemble
 python scripts/reproduce.py --dataset biosnap --mode metrics
 ```
 
-Default `--protocol branch-audit` supplies the calibration/risk analyses (6/3/3/6 members). Section 4.2 performance uses `--protocol performance` (six Raw-priority members per dataset). These protocols use different BioSNAP/Davis model members on identical evaluation pairs. Fixed fingerprint-pair weights are applied within seeds, then seeds are averaged; historical weight-selection provenance remains unverified. Do not interchange their outputs. Missing external features cause an explicit error.
+Default `--protocol branch-audit` supplies the calibration/risk analyses (6/3/3/6 members). The separate performance protocol uses `--protocol performance` (six Raw-priority members per dataset). These protocols use different BioSNAP/Davis model members on identical evaluation pairs. Fixed fingerprint-pair weights are applied within seeds, then seeds are averaged; historical weight-selection provenance remains unverified. Do not interchange their outputs. Missing external features cause an explicit error.
 
 `src/` contains reusable implementations; `scripts/` contains main entrypoints; `configs/` retains final and prerequisite settings. Full historical training-to-table reproduction and the reconstructed CUDA environment have not been independently certified.
 
@@ -60,3 +60,57 @@ Benchmark input CSVs are losslessly stored in `data/benchmark_inputs.tar.xz`; ru
 - environment.yaml and requirements.txt: reconstructed runtime dependencies.
 
 Run commands from the repository root after cloning. The benchmark input archive is data storage only, not a trained checkpoint or experimental result.
+
+## Pair experiments
+
+The experimental training stack lives under `experiments/pair` to keep the original Raw and Adjusted entrypoints intact. It uses the benchmark inputs already in this repository. It does not contain model weights, cached features, scores or experiment reports.
+
+Use the environment above and run `python scripts/unpack_data.py` from the repository root. Prepare the feature stores and confounder dictionaries specified in the four YAML templates in `experiments/pair/configs/train_real3d_q2/`. The standard Pair templates use pooled ProtT5 features for BindingDB and BioSNAP, and simple protein stores for Davis and KIBA. Check each template for the exact file names. The Davis Adjusted controls have separate residue-level settings in `experiments/pair/configs/`. In the following Linux commands the relative data link shares the unpacked inputs.
+
+```bash
+cd experiments/pair
+ln -s ../../data data
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+mkdir -p outputs/checkpoints outputs/predictions outputs/ismb_audit_1216 outputs/metrics/paired_screening_closure
+for d in bindingdb biosnap davis kiba; do
+  inputs=(--train-csv data/processed/${d}_train.csv --valid-csv data/processed/${d}_valid.csv --test-csv data/processed/${d}_test.csv)
+  python scripts/prepare_chemical_support_features.py "${inputs[@]}" --output-dir outputs/chemical_support_features_v2/$d
+  python scripts/prepare_permuted_chemical_support_features.py "${inputs[@]}" --seed 20261118 --output-dir outputs/chemical_support_features_permuted_v2/$d
+done
+python scripts/prepare_chemical_support_experiment_configs.py --output-dir outputs/chemical_support_configs_20261118_v4
+python scripts/prepare_pair_attribution_controls.py --output outputs/pair_attribution_controls_20261202
+python scripts/prepare_pair_adjusted_ablation.py --output outputs/adjusted_controls
+```
+
+Use fresh output directories. The standard generator creates three arms per benchmark and seed (7, 42, 2024). The attribution generator covers positive-only, negative-only, leave-one-out and direct concatenation. The Adjusted generator creates matched component controls, including separate Davis references.
+
+```bash
+# One training and test run. Repeat for the other generated YAML files.
+cfg=outputs/chemical_support_configs_20261118_v4/davis_chemical_support_seed7.yaml
+python scripts/train.py --config "$cfg"
+python - "$cfg" <<'PY'
+import sys, yaml
+from pathlib import Path
+cfg = yaml.safe_load(Path(sys.argv[1]).read_text())
+cfg['valid_csv'] = cfg['test_csv']
+cfg['max_valid_samples'] = None
+Path('outputs/test_config.yaml').write_text(yaml.safe_dump(cfg))
+PY
+python scripts/predict.py --config outputs/test_config.yaml --checkpoint outputs/checkpoints/chemical_support_davis_chemical_support_seed7.pt --output-prediction outputs/ismb_audit_1216/chemical_support_davis_chemical_support_seed7_test.csv
+```
+
+Use a separate test configuration for prediction only. After generating all 36 standard test exports, run the following from the same working directory.
+
+```bash
+python scripts/evaluate_chemical_support_three_arm.py --prediction-dir outputs/ismb_audit_1216 --output-dir outputs/three_arm
+python scripts/evaluate_regular_support_only.py --output-dir outputs/support_only_regular_20261214
+# Example for one seed, after all three corresponding checkpoints exist
+python -m src.engine.pair_prism_feedback_inputs --dataset davis --seed 7 --cache outputs/feedback/davis_seed7/cache --teacher outputs/feedback/davis_seed7/teacher
+cp outputs/feedback/davis_seed7/teacher/valid_predictions.csv outputs/ismb_audit_1216/davis_seed7_teacher.csv
+python -m src.engine.pair_raw_head_feedback --cache outputs/feedback/davis_seed7/cache --teacher outputs/feedback/davis_seed7/teacher --checkpoint outputs/checkpoints/chemical_support_davis_base_seed7.pt --output outputs/feedback/davis_seed7/student
+# After preparing all 12 validation teacher files as above
+python scripts/audit_ismb_pair_1216.py
+python scripts/audit_hcfp60_replay.py
+```
+
+For scaffold splits run `python scripts/prepare_bindingdb_cold_splits.py --dataset biosnap --kind scaffold --split-seed 2024` for each dataset. Train a separate backbone on each corresponding split before using the cache and frozen-head modules (`python -m src.engine.pair_scaffold_gpu_cache --help`, `python -m src.engine.pair_frozen_head --help`). The cold-screening scripts require the resulting split-specific support files and prediction exports at the paths defined in those scripts. Protein overlap checks similarly require cold-target predictions. External backbone adapters require their respective upstream packages. Generated files stay local.
