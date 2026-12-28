@@ -13,10 +13,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = {
-    "bindingdb": "configs/train_real3d_q2/stage5_bindingdb_realprotein_real2d_real3d_edl.yaml",
-    "biosnap": "configs/train_real3d_q2/biosnap_realprotein_real2d_real3d_edl.yaml",
-    "davis": "configs/train_real3d_q2/davis_evidti_parity_auc_raw.yaml",
-    "kiba": "configs/train_real3d_q2/kiba_realprotein_real2d_real3d_edl.yaml",
+    "bindingdb": "configs/bindingdb.yaml",
+    "biosnap": "configs/biosnap.yaml",
+    "davis": "configs/davis.yaml",
+    "kiba": "configs/kiba.yaml",
 }
 SEEDS = (7, 42, 2024)
 

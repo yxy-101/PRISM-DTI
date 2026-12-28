@@ -1,7 +1,8 @@
-seed: 42
-experiment_name: perf_davis_residue_raw_priority_seed42
-checkpoint_path: outputs/checkpoints/perf_davis_residue_raw_priority_seed42.pt
-output_prediction_path: outputs/predictions/perf_davis_residue_raw_priority_seed42_valid_predictions.csv
+# The generator sets the seed, run name and output paths for each variant.
+seed: null
+experiment_name: null
+checkpoint_path: null
+output_prediction_path: null
 train_csv: data/processed/davis_train.csv
 valid_csv: data/processed/davis_valid.csv
 label_column: label

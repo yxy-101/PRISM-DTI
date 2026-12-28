@@ -65,7 +65,7 @@ Run commands from the repository root after cloning. The benchmark input archive
 
 The experimental training stack lives under `experiments/pair` to keep the original Raw and Adjusted entrypoints intact. It uses the benchmark inputs already in this repository. It does not contain model weights, cached features, scores or experiment reports.
 
-Use the environment above and run `python scripts/unpack_data.py` from the repository root. Prepare the feature stores and confounder dictionaries specified in the four YAML templates in `experiments/pair/configs/train_real3d_q2/`. The standard Pair templates use pooled ProtT5 features for BindingDB and BioSNAP, and simple protein stores for Davis and KIBA. Check each template for the exact file names. The Davis Adjusted controls have separate residue-level settings in `experiments/pair/configs/`. In the following Linux commands the relative data link shares the unpacked inputs.
+Use the environment above and run `python scripts/unpack_data.py` from the repository root. Prepare the feature stores and confounder dictionaries specified in the four standard templates (`bindingdb.yaml`, `biosnap.yaml`, `davis.yaml` and `kiba.yaml`) under `experiments/pair/configs/`. The standard Pair templates use pooled ProtT5 features for BindingDB and BioSNAP, and simple protein stores for Davis and KIBA. Check each template for the exact file names. The Davis Adjusted controls use a separate residue-level template, `configs/davis_ablation.yaml`, relative to the Pair working directory. Run the generators below to expand the templates for seeds 7, 42 and 2024 before training. In the following Linux commands the relative data link shares the unpacked inputs.
 
 ```bash
 cd experiments/pair

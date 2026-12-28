@@ -29,9 +29,10 @@ def main():
             archived = prior / f"{dataset}_chemical_support_seed{seed}.yaml"
             full = read(archived)
             if dataset == "davis":
-                source = Path(f"configs/perf_davis_residue_raw_priority_seed{seed}_train.yaml")
+                source = Path("configs/davis_ablation.yaml")
+                pair = full
                 full = read(source)
-                pair = read(archived)
+                full["seed"] = seed
                 for key in ("chemical_support_adapter", "chemical_support_hidden_dim", "chemical_support_residual_scale"):
                     full["model"][key] = pair["model"][key]
                 full["model"]["chemical_support_backprop_to_fusion"] = True
